@@ -1,20 +1,54 @@
-<img src="assets/coffeewake.svg" alt="Coffeewake" width="80">
+<p align="center">
+  <img src="assets/coffeewake.svg" width="88" alt="">
+</p>
 
-# Coffeewake
+<h1 align="center">Coffeewake</h1>
 
-[English](README.md) · [Türkçe](README.tr.md)
+<p align="center">Dosya indirirken, kod derlerken veya video dışa aktarırken bilgisayarını uyanık tut.</p>
 
-Coffeewake, zamanlayıcı veya takip edilen bir işlem çalışırken bilgisayarın boşta kalıp uyumasını engeller. Ekran bağımsız olarak kapanabilir.
+<p align="center">
+  <a href="docs/RELEASE-0.1.0.md"><img src="assets/badges/preview-tr.svg" alt="Ön sürüm · 0.1.0"></a>
+  <a href="docs/packaging.md"><img src="assets/badges/macos.svg" alt="macOS · Apple Silicon"></a>
+  <a href="docs/packaging.md"><img src="assets/badges/windows-tr.svg" alt="Windows · x64 derleme"></a>
+  <a href="LICENSE"><img src="assets/badges/license-tr.svg" alt="Lisans · MIT"></a>
+</p>
 
-**0.1.0 yerel test sürümü.** Apple Silicon Mac üzerinde denendi. Windows x64 için masaüstü ve CLI çapraz derlendi. Windows üzerinde çalıştırma testi bekliyor.
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.tr.md">Türkçe</a> · <a href="docs/cli.md">CLI rehberi</a> · <a href="CONTRIBUTING.md">Katkıda bulun</a>
+</p>
+
+## Zamanlayıcı başlat
+
+Hazır sürelerden birini seç veya süreyi dakika olarak gir. Sunum yaparken **Ekranı açık tut** seçeneğini aç. Kapalı bırakırsan bilgisayar çalışmaya devam ederken ekran uykuya geçebilir.
+
+<p align="center">
+  <img src="assets/screenshots/panel-tr-light.png" width="45%" alt="Açık temada zamanlayıcı çalışıyor, ekran uykuya geçebilir">
+  &nbsp;
+  <img src="assets/screenshots/panel-tr-dark.png" width="45%" alt="Koyu temada zamanlayıcı çalışıyor, ekran açık tutuluyor">
+</p>
+
+## Uygulama çalışırken uyanık tut
+
+**Ayarlar → Otomatik Mod** bölümünde çalışan bir uygulamayı tek seferliğine izle veya her açılışta takip etmek için kaydet. Aşağıdaki örnekte HandBrake çalışıyor. Coffeewake, Blender’ı bir sonraki açılışında otomatik olarak takip edecek.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/auto-tr-dark.png">
+  <img src="assets/screenshots/auto-tr-light.png" width="100%" alt="Otomatik Mod ekranında çalışan HandBrake ve kalıcı takibe eklenmiş Blender">
+</picture>
+
+## Başlarken
+
+**0.1.0 ön sürümü** Apple Silicon işlemcili Mac’te denendi. Windows x64 için masaüstü uygulaması ve CLI çapraz derlendi. Windows üzerinde çalışma testleri henüz tamamlanmadı.
 
 [Ön sürüm notları](docs/RELEASE-0.1.0.md) · [CLI rehberi](docs/cli.md) · [Paketleme](docs/packaging.md) · [Üçüncü taraf bildirimleri](licenses/README.md)
 
-## Yerel paketi kullanma
+### Yerel paketi kullanma
 
 - **Mac arm64** — DMG içindeki uygulamayı Uygulamalar’a taşı. ZIP ayrıca bağımsız komutları içerir. Paket yerel imzalıdır ve Apple noter onayı yoktur.
 - **Windows x64** — Kurulum programını kullan veya taşınabilir ZIP’i tüm dosyalarıyla çıkar. Microsoft Edge WebView2 Runtime gerekir. Windows dosyaları imzasızdır.
 - **İlk kullanım** — Menü çubuğu veya tepsi simgesine tıkla. Ayarlar → CLI içinden araçları yükle. PATH değişirse yeni bir terminal aç. Kalıcı kural taraması için masaüstünü açık bırak.
+
+Masaüstü uygulaması ve CLI aynı motoru kullanır. Terminalden başlattığın sayacı panelden takip edebilir, panelden başlattığın oturumu `cw status` ile kontrol edebilirsin.
 
 ```sh
 cw 15m
@@ -23,7 +57,7 @@ cw stop
 cw auto list
 ```
 
-## İlk deneme
+### Kaynaktan derleme
 
 Güncel kararlı Rust araç zinciri ve platform derleme araçları kuruluysa depo kökünde aşağıdaki komutları çalıştırabilirsin.
 
@@ -48,9 +82,9 @@ Tauri derlemesi iki CLI dosyasını uygulamaya gömer. [Ayarlar → CLI](docs/cl
 
 Depo kökünden `target/debug/coffeewake-desktop` dosyasını çalıştır. Windows'ta `.exe` ekle. Mac'te yerel uygulama paketi için masaüstü dizininde `pnpm exec tauri build --debug --bundles app --no-sign` komutunu kullanabilirsin. Bu paket yalnızca yerel test içindir.
 
-## Kapsam
+## Özellikler ve ayarlar
 
-İlk sürümde tepsi paneli, değiştirilebilir süreler, özel dakika girişi, ekran kontrolü, açık ve koyu tema, Türkçe ve İngilizce arayüz, PID takibi ve bağımsız CLI var. Özel süre kısa bir duraklamanın ardından veya Enter ile başlar. Paneli onaydan önce gizlersen bekleyen süre girişi iptal edilir. Başlamış bir oturum panel gizlendiğinde devam eder. Uygulamadan çıkmak için simgenin sağ tık menüsünü kullan.
+Özel süre kısa bir duraklamanın ardından veya Enter ile başlar. Paneli onaydan önce gizlersen bekleyen süre girişi iptal edilir. Başlamış bir oturum panel gizlendiğinde devam eder. Uygulamadan çıkmak için simgenin sağ tık menüsünü kullan.
 
 Pil koruması varsayılan olarak %20 eşiğiyle açıktır. Eşik %5–90 arasında ayarlanır. Pil gücündeyken masaüstü panelinde 60 saniye içinde durdurabilir veya 10 dakika ekleyebilirsin. Yanıt gelmezse motor PID takipleri dahil kendi uyku engellerini kaldırır. Bu özellik pil verisine erişim gerektirir. Tek başına CLI açılır uyarı göstermez.
 
@@ -70,7 +104,7 @@ macOS’ta çekirdek simgesine tıklayınca panel ilgili ekrana taşınır. Uygu
 
 **Genel** bölümünden oturum açıldığında başlatmayı etkinleştirmeden önce uygulamayı kalıcı konumuna taşı. Simgeyi gizlediysen Coffeewake’i tekrar açarak panele dönebilirsin.
 
-**Hakkında** bölümünden elle sürüm kontrolü yapabilirsin. Varsayılan olarak açık olan günlük kontrol, 0berkekaya/coffeewake deposunun son kararlı sürümünü GitHub API üzerinden sorgular. Otomatik kontrolü kapatabilirsin. Güncellemeler kendiliğinden kurulmaz. Bağlantılar ve sürüm bilgileri depo ve ilk sürüm yayımlandığında kullanılabilir.
+**Hakkında** bölümünden elle sürüm kontrolü yapabilirsin. Varsayılan olarak açık olan günlük kontrol, 0berkekaya/coffeewake deposunun son kararlı sürümünü GitHub API üzerinden sorgular. Otomatik kontrolü kapatabilirsin. Güncellemeler kendiliğinden kurulmaz.
 
 Pil tükenebilir. Kullanıcının uyutma komutu, kapak kapatma ve işletim sistemi güç ilkeleri geçerlidir. Telemetri ve kullanım analitiği yok.
 

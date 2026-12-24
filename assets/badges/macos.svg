@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="164" height="24" viewBox="0 0 164 24">
+  <title>macOS · Apple Silicon</title>
+  <clipPath id="pill"><rect width="164" height="24" rx="6"/></clipPath>
+  <g clip-path="url(#pill)">
+    <rect width="65" height="24" fill="#303744"/>
+    <rect x="65" width="99" height="24" fill="#146456"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="white">
+    <text x="32.5" y="16">macOS</text>
+    <text x="114.5" y="16" font-weight="bold">Apple Silicon</text>
+  </g>
+</svg>

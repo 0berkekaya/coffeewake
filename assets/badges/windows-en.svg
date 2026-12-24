@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="24" viewBox="0 0 150 24">
+  <title>Windows · x64 build</title>
+  <clipPath id="pill"><rect width="150" height="24" rx="6"/></clipPath>
+  <g clip-path="url(#pill)">
+    <rect width="76" height="24" fill="#303744"/>
+    <rect x="76" width="74" height="24" fill="#215b98"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="white">
+    <text x="38.0" y="16">Windows</text>
+    <text x="113.0" y="16" font-weight="bold">x64 build</text>
+  </g>
+</svg>
