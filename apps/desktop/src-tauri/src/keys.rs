@@ -29,6 +29,8 @@ pub fn install(app: &AppHandle, prefs: &coffeewake_core::Preferences) {
         if let Ok(Some(key)) = parse(s) {
             if !slots.contains(&Some(key)) && app.global_shortcut().register(key).is_ok() {
                 slots[i] = Some(key)
+            } else {
+                diagnostics::record(5001);
             }
         }
     }

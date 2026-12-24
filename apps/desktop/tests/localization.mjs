@@ -49,3 +49,20 @@ test("Unrecognized errors and local paths stay out of alerts", () => {
     }
   }
 });
+
+import { diagnosticCode } from "../src/errors.ts";
+test("diagnostics use numeric categories and keep paths out of alerts", () => {
+  for (const [raw, id] of [
+    ["Cannot reach Coffeewake engine", 1002],
+    ["Coffeewake engine busy", 1004],
+    ["Cannot start Coffeewake engine: /private", 1001],
+    ["Cannot save settings: /private", 3001],
+    ["conflict", 5001],
+    ["notification", 4001],
+    ["/private", 9001],
+  ]) {
+    assert.equal(diagnosticCode(raw), id);
+    for (const tr of [true, false])
+      assert(!errorMessage(raw, tr).includes("/private"));
+  }
+});

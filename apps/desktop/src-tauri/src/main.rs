@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-use coffeewake_core::{request, Action, State};
+mod diagnostics;
+use coffeewake_core::{Action, State};
+use diagnostics::request;
 use tauri::{
     menu::MenuBuilder,
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -142,13 +144,17 @@ fn present(w: tauri::WebviewWindow, mode: i32) {
     });
 }
 fn show(app: &AppHandle, label: &str) {
+    diagnostics::opening(label);
     if let Some(w) = app.get_webview_window(label) {
         #[cfg(target_os = "macos")]
         present(w, if label == "main" { 2 } else { 3 });
         #[cfg(not(target_os = "macos"))]
         {
             let _ = w.unminimize();
-            let _ = w.show();
+            if w.show().is_err() {
+                diagnostics::record(6001);
+                return;
+            }
             let _ = w.set_focus();
             let _ = w.eval("window.dispatchEvent(new Event('panel-open'))");
         }
@@ -210,7 +216,9 @@ fn settings(app: AppHandle, tab: u8) {
     show(&app, "settings");
     hide(app.clone());
     if let Some(w) = app.get_webview_window("settings") {
-        let _ = w.eval(if tab == 2 {
+        let _ = w.eval(if tab == 7 {
+            "window.dispatchEvent(new Event('diagnose'))"
+        } else if tab == 2 {
             "window.dispatchEvent(new Event('tracking'))"
         } else {
             "window.dispatchEvent(new Event('general'))"
@@ -511,6 +519,8 @@ fn main() {
         .plugin(keys::plugin())
         .invoke_handler(tauri::generate_handler![
             engine,
+            diagnostics::diagnostics,
+            diagnostics::painted,
             recover_settings,
             test_notice,
             notification_status,
@@ -554,6 +564,10 @@ fn main() {
                 }
                 app.manage(BackdropWindows(supported));
             }
+            std::thread::spawn(|| loop {
+                diagnostics::prune();
+                std::thread::sleep(std::time::Duration::from_secs(3600));
+            });
             let initial = request(Action::Status).unwrap_or_default();
             let menu = build_menu(app.handle(), &initial)?;
             let mut events = initial.events;
@@ -626,6 +640,7 @@ fn main() {
                         #[cfg(target_os = "macos")]
                         {
                             let _ = rect;
+                            diagnostics::opening("main");
                             present(w, 1);
                         }
                         #[cfg(not(target_os = "macos"))]
@@ -684,6 +699,7 @@ fn main() {
                             let sound = state.prefs.notification_sound;
                             tauri::async_runtime::spawn_blocking(move || {
                                 if let Err(err) = notify(&app, body, sound) {
+                                    diagnostics::record(4001);
                                     eprintln!("Notification failed: {err}")
                                 }
                             });

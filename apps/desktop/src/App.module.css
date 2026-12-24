@@ -603,9 +603,7 @@ body:has(.settings) {
 .settings nav button:nth-of-type(5) .tile {
   background: #008880;
 }
-.settings nav button:nth-of-type(7) .tile {
-  background: #8565ce;
-}
+
 .settings section {
   padding: 24px 30px 28px;
 }
@@ -962,4 +960,93 @@ body:has(.settings) {
 .settings details details p {
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+.settings nav button:nth-of-type(7) .tile {
+  background: #117d93;
+}
+.settings nav button:nth-of-type(8) .tile {
+  background: #8565ce;
+}
+.diagHead,
+.diagActions,
+.diagHead span,
+.diag button,
+.problem,
+.problem button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.diagHead,
+.problem {
+  justify-content: space-between;
+}
+.diagHead span {
+  font-weight: 600;
+}
+.diagHead span svg {
+  color: var(--blue);
+}
+.diagActions {
+  flex-wrap: wrap;
+}
+.diag button svg,
+.problem svg {
+  width: 15px;
+  height: 15px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.settings .metrics article {
+  padding: 14px;
+  min-width: 0;
+}
+.metrics strong {
+  display: block;
+  font-size: 20px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.diag pre,
+.diag textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  user-select: text;
+}
+.diag textarea {
+  resize: vertical;
+  min-height: 68px;
+  font-family: inherit;
+}
+.diag progress {
+  width: 100%;
+  accent-color: var(--blue);
+}
+.problem {
+  padding: 8px 10px;
+  font-size: 12px;
+  border-radius: 10px;
+}
+.problem button {
+  font-size: 12px;
+  padding: 5px 7px;
+  white-space: nowrap;
+  background: #fff8;
+  color: inherit;
+}
+.problem span {
+  flex: 1;
 }

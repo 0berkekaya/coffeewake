@@ -41,9 +41,15 @@ Hazır sürelerden birini seç veya süreyi dakika olarak gir. Sunum yaparken **
   <img src="assets/screenshots/auto-tr-light.png" width="100%" alt="Otomatik Mod ekranında çalışan HandBrake ve kalıcı takibe eklenmiş Blender">
 </picture>
 
+## Sorun giderme
+
+**Ayarlar → Tanılama → Motoru test et** ile sayaç başlatmadan bağlantıyı kontrol et. Yavaşlık için 30, 60 veya 120 saniyelik kayıt başlat, sorunu tekrarla ve Tanılama’ya dön. CPU ve bellek ölçümleri masaüstü ile motor işlemlerini kapsar. Ayrı çalışan web görünümü işlemleri hariçtir. Kayıt yeni bir kayda veya uygulamadan çıkışa kadar bellekte kalır.
+
+Yerel günlük yalnızca zaman damgalarıyla hata ve uyarı kodlarını tutar. Sınır 7 gün ve 5 MB. Günlüğü silebilir veya İndirilenler’e metin dosyası olarak aktarabilirsin. **Hata bildir** ile raporu ve son beş olayı incele. Taslağı açtığında önizleme ve isteğe bağlı açıklaman GitHub’a iletilir. Göndermeden önce kişisel bilgileri çıkar. [Güvenlik sorunlarını özel bildir](SECURITY.md).
+
 ## Başlarken
 
-**0.1.0 ön sürümü** Apple Silicon işlemcili Mac’te denendi. Windows x64 için masaüstü uygulaması ve CLI çapraz derlendi. Windows üzerinde çalışma testleri henüz tamamlanmadı.
+**0.1.0 ön sürümü** Apple Silicon işlemcili Mac’te denendi. Windows x64 için masaüstü uygulaması ve CLI çapraz derlendi. İki platformda da otomatik testler çalışıyor. Windows kurulumunu ve arayüzünü gerçek cihazlarda test ediyoruz.
 
 [Ön sürüm notları](docs/RELEASE-0.1.0.md) · [CLI rehberi](docs/cli.md) · [Paketleme](docs/packaging.md) · [Üçüncü taraf bildirimleri](licenses/README.md)
 
@@ -93,7 +99,7 @@ Depo kökünden `target/debug/coffeewake-desktop` dosyasını çalıştır. Wind
 
 Pil koruması varsayılan olarak %20 eşiğiyle açıktır. Eşik %5–90 arasında ayarlanır. Pil gücündeyken masaüstü panelinde 60 saniye içinde durdurabilir veya 10 dakika ekleyebilirsin. Yanıt gelmezse motor PID takipleri dahil kendi uyku engellerini kaldırır. Bu özellik pil verisine erişim gerektirir. Tek başına CLI açılır uyarı göstermez.
 
-macOS’ta çekirdek simgesine tıklayınca panel ilgili ekrana taşınır. Uygun SDK ile macOS 26 ve üzerinde NSGlassEffectView, önceki sürümlerde NSVisualEffectView kullanılır. Hareketi Azalt açıldığında animasyonlar devre dışı kalır. Desteklenen Windows sürümlerinde Acrylic kullanılır.
+macOS’ta çekirdek simgesine tıklayınca panel ilgili ekrana taşınır. Uygun SDK ile macOS 26 ve üzerinde NSGlassEffectView, önceki sürümlerde NSVisualEffectView kullanılır. Hareketi Azalt açıldığında animasyonlar devre dışı kalır. Windows 11’de Ayarlar penceresi öncelikle Mica, tepsi paneli destekleniyorsa Acrylic kullanır.
 
 **Ayarlar → Genel → Saydamlık** bölümünde başlangıç değeri manuel %50’dir. **Sistemi takip et** açılınca manuel saydamlık satırı gizlenir. Sistem efektleri açıkken %50 saydamlık, kapalıyken opak arka plan kullanılır. Takibi kapattığında son manuel değerin geri gelir. Cihaz cam efektini desteklemiyorsa arka plan opak kalır.
 

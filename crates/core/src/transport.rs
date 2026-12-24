@@ -97,6 +97,12 @@ fn connect(name: Name<'_>) -> Result<Option<Stream>> {
 }
 
 pub fn request(action: Action) -> Result<State> {
+    request_timed(action, false).map(|(state, _)| state)
+}
+
+// Only the explicit connection test wakes an idle engine for a status read.
+pub fn request_timed(action: Action, probe: bool) -> Result<(State, Option<u64>)> {
+    let mut startup = None;
     let mut message = serde_json::to_string(&action).map_err(err)?;
     if message.len() >= MAX_REQUEST {
         return Err("Coffeewake request too large".into());
@@ -108,32 +114,40 @@ pub fn request(action: Action) -> Result<State> {
     let mut first = true;
     loop {
         if let Some(mut c) = connect(name.borrow())? {
+            if !first {
+                startup = Some(started.elapsed().as_millis() as u64);
+            }
             let _ = c.set_recv_timeout(Some(Duration::from_secs(4)));
             c.write_all(message.as_bytes()).map_err(err)?;
-            return serde_json::from_str(&line(&c, MAX_RESPONSE)?).map_err(err)?;
+            let result: Result<State> =
+                serde_json::from_str(&line(&c, MAX_RESPONSE)?).map_err(err)?;
+            return result.map(|state| (state, startup));
         }
         if first {
             first = false;
-            if matches!(action, Action::Status) {
-                return Ok(State {
-                    limit_remaining: None,
-                    timer_limited: false,
-                    automatic_start: false,
-                    events: [0; 6],
-                    engine_pid: 0,
-                    waiting: None,
-                    battery: battery::read(),
-                    warning: None,
-                    extra: None,
-                    owner: None,
-                    active: false,
-                    manual: false,
-                    remaining: None,
-                    remaining_ms: None,
-                    rule_pids: vec![],
-                    watched: vec![],
-                    prefs: load()?,
-                });
+            if !probe && matches!(action, Action::Status) {
+                return Ok((
+                    State {
+                        limit_remaining: None,
+                        timer_limited: false,
+                        automatic_start: false,
+                        events: [0; 6],
+                        engine_pid: 0,
+                        waiting: None,
+                        battery: battery::read(),
+                        warning: None,
+                        extra: None,
+                        owner: None,
+                        active: false,
+                        manual: false,
+                        remaining: None,
+                        remaining_ms: None,
+                        rule_pids: vec![],
+                        watched: vec![],
+                        prefs: load()?,
+                    },
+                    None,
+                ));
             }
             load()?;
             launch().map_err(|e| format!("Cannot start Coffeewake engine: {e}"))?;

@@ -120,6 +120,8 @@ pub fn monitor(app: AppHandle) {
                             }
                         }
                     }
+                } else {
+                    diagnostics::record(8001);
                 }
                 let _ = std::fs::create_dir_all(&dir);
                 let _ = std::fs::write(&cache, history.to_string());

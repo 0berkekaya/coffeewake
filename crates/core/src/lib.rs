@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 use sysinfo::{Pid, ProcessesToUpdate, System};
-pub use transport::{request, serve, serve_desktop};
+pub use transport::{request, request_timed, serve, serve_desktop};
 type Result<T> = std::result::Result<T, String>;
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default)]

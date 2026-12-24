@@ -1,3 +1,4 @@
+import { logCode } from "./Diagnostics";
 import { version } from "../package.json";
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -17,7 +18,13 @@ type Result = {
   state: "new" | "current" | "empty" | "error";
   version?: string;
 };
-export function ReleaseSettings({ tr }: { tr: boolean }) {
+export function ReleaseSettings({
+  tr,
+  issue,
+}: {
+  tr: boolean;
+  issue: () => void;
+}) {
   const t = (trText: string, en: string) => (tr ? trText : en);
   const [checking, busy] = useState(false),
     [result, set] = useState<Result>(),
@@ -28,12 +35,17 @@ export function ReleaseSettings({ tr }: { tr: boolean }) {
     try {
       set(await invoke<Result>("check_release"));
     } catch {
+      logCode(8001);
       set({ state: "error" });
     } finally {
       busy(false);
     }
   }
   function visit(page: string) {
+    if (page === "bug") {
+      issue();
+      return;
+    }
     error("");
     void invoke("project_link", { page }).catch(() =>
       error(t("Bağlantı açılamadı.", "Could not open link.")),
@@ -44,7 +56,7 @@ export function ReleaseSettings({ tr }: { tr: boolean }) {
       <h2>{t("Sürüm", "Version")}</h2>
       <article className={css.links}>
         <div className={css.row}>
-          <b>Coffeewake · {version}</b>
+          <b>Coffeewake · {version} · Preview 2</b>
           <button disabled={checking} onClick={check}>
             <RefreshCw />
             {checking
@@ -94,6 +106,11 @@ export function ReleaseSettings({ tr }: { tr: boolean }) {
           </button>
         ))}
       </article>
+      {result?.state === "error" && (
+        <button onClick={issue}>
+          CW-8001 · {t("Hata bildir", "Report bug")}
+        </button>
+      )}
       {err && <p role="alert">{err}</p>}
     </>
   );
