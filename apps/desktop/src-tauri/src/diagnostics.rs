@@ -276,10 +276,24 @@ impl Recorder {
         let mut m = metrics();
         let [a, b, c, d] = self.base;
         let count = m.count - b;
-        self.result = Some(
-            json!({"seconds":self.seconds,"starts":m.starts-c,"errors":m.errors-d,"calls":count,
- "avg":(m.total-a).checked_div(count),"peak":(count>0).then_some(m.peak),"cpu":(self.samples>0).then(||self.cpu_sum/self.samples as f64),"memory":self.ram_peak,"startup":m.launch,"panel":m.shown[0],"settings":m.shown[1]}),
-        );
+        let cpu = if self.samples == 0 {
+            None
+        } else {
+            Some(self.cpu_sum / self.samples as f64)
+        };
+        self.result = Some(json!({
+            "seconds": self.seconds,
+            "starts": m.starts - c,
+            "errors": m.errors - d,
+            "calls": count,
+            "avg": (m.total - a).checked_div(count),
+            "peak": (count > 0).then_some(m.peak),
+            "cpu": cpu,
+            "memory": self.ram_peak,
+            "startup": m.launch,
+            "panel": m.shown[0],
+            "settings": m.shown[1]
+        }));
         m.peak = 0;
         m.recording = false;
         self.start = None;
@@ -327,17 +341,32 @@ fn start(seconds: u64) -> Result<(), String> {
 }
 fn platform() -> &'static Value {
     static INFO: OnceLock<Value> = OnceLock::new();
-    INFO.get_or_init(||json!({"version":concat!(env!("CARGO_PKG_VERSION")," Preview 2"),"os":System::long_os_version(),"arch":std::env::consts::ARCH,"webview":tauri::webview_version().ok()}))
+    INFO.get_or_init(|| {
+        json!({
+            "version": concat!(env!("CARGO_PKG_VERSION")," Preview 2"),
+            "os": System::long_os_version(),
+            "arch": std::env::consts::ARCH,
+            "webview": tauri::webview_version().ok()
+        })
+    })
 }
 fn read_data() -> Result<Value, String> {
     let info = platform();
     let mut r = recorder();
     r.sample();
     let m = metrics();
-    Ok(
-        json!({"system":info,"cpu":r.cpu,"memory":r.memory,"duration":r.seconds,"elapsed":r.start.map(|t|t.elapsed().as_secs().min(r.seconds)),"result":r.result,
- "ipc":(m.pid!=0).then_some(m.ipc),"startup":m.launch,"panel":m.shown[0],"settings":m.shown[1]}),
-    )
+    Ok(json!({
+        "system": info,
+        "cpu": r.cpu,
+        "memory": r.memory,
+        "duration": r.seconds,
+        "elapsed": r.start.map(|t|t.elapsed().as_secs().min(r.seconds)),
+        "result": r.result,
+        "ipc": (m.pid!=0).then_some(m.ipc),
+        "startup": m.launch,
+        "panel": m.shown[0],
+        "settings": m.shown[1]
+    }))
 }
 fn events(all: bool) -> Result<Value, String> {
     let mut l = log();
@@ -455,6 +484,7 @@ mod tests {
         r.finish();
         let v = r.result.unwrap();
         assert!(v["avg"].is_null());
+        assert!(v["cpu"].is_null());
         assert_eq!(v["seconds"], 30);
         assert!(!v.to_string().contains("pid"));
     }
