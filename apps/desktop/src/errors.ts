@@ -56,6 +56,14 @@ const messages: Record<string, [string, string]> = {
     "Ayarlar klasörü bulunamadı.",
     "Settings folder not found.",
   ],
+  "Coffeewake engine busy": [
+    "Motor meşgul. Biraz bekleyip tekrar dene.",
+    "The engine is busy. Wait a moment and try again.",
+  ],
+  "Cannot start Coffeewake engine": [
+    "Coffeewake motoru başlatılamadı.",
+    "The Coffeewake engine could not start.",
+  ],
   "Cannot reach Coffeewake engine": [
     "Coffeewake motoruna ulaşılamadı. Yeniden dene.",
     "Cannot reach the Coffeewake engine. Try again.",
@@ -134,6 +142,8 @@ export function errorMessage(raw: string, tr: boolean) {
       ? `PID ${pid} bulunamadı. İşlem kapanmış olabilir.`
       : `PID ${pid} not found. The process may have exited.`;
   let key = raw;
+  if (raw.startsWith("Cannot start Coffeewake engine:"))
+    return messages["Cannot start Coffeewake engine"][index];
   if (/^IOKit error|^Windows refused/.test(raw)) key = "power";
   if (/permission denied|access is denied|operation not permitted/i.test(raw))
     key = "permission";

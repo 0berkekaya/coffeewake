@@ -144,13 +144,28 @@ function App() {
   const [fontPreview, previewFont] = useState<string | null>(null);
   useEffect(() => {
     if (!isSettings) return;
-    const read = () =>
+    let loadedAt = -Infinity;
+    let loading = false;
+    const read = () => {
+      if (loading || performance.now() - loadedAt < 60_000) return;
+      loading = true;
       void invoke<string[]>("installed_fonts")
-        .then((names) => setFonts(Array.isArray(names) ? names : []))
-        .catch(() => setFonts([]));
-    read();
+        .then((names) => {
+          loadedAt = performance.now();
+          setFonts(Array.isArray(names) ? names : []);
+        })
+        .catch(() => setFonts([]))
+        .finally(() => {
+          loading = false;
+        });
+    };
+    if (!document.hidden) read();
+    window.addEventListener("focus", read);
     window.addEventListener("panel-open", read);
-    return () => window.removeEventListener("panel-open", read);
+    return () => {
+      window.removeEventListener("focus", read);
+      window.removeEventListener("panel-open", read);
+    };
   }, []);
   const [applications, list] = useState<[string, number][]>([]);
   const [dontAsk, skip] = useState(false);
@@ -163,11 +178,13 @@ function App() {
   const [themePreview, previewTheme] = useState("");
 
   const [state, set] = useState<Status>(),
-    [err, error] = useState(""),
+    [actionError, error] = useState(""),
+    [statusError, setStatusError] = useState(""),
     [page, go] = useState(0),
     [minutes, edit] = useState(""),
     [pid, setPid] = useState(""),
     [closing, confirmExit] = useState(false);
+  const err = actionError || statusError;
   const [preview, setPreview] = useState<number | null>(null);
   const [threshold, setThreshold] = useState<number | null>(null);
   const [systemTr, setSystemTr] = useState(navigator.language.startsWith("tr"));
@@ -326,12 +343,15 @@ function App() {
             snapshot.current = sig;
             set({ ...result, sampled: performance.now() });
           }
+          setStatusError("");
           if (action !== "status") error("");
         }
         return result;
       })
       .catch((e) => {
-        if (id === sequence.current) error(String(e));
+        if (id !== sequence.current) return;
+        if (action === "status") setStatusError(String(e));
+        else error(String(e));
       })
       .finally(() => {
         if (action !== "status") pending.current--;
@@ -346,8 +366,20 @@ function App() {
         });
       }
     };
-    void send();
-    let timer = setInterval(poll, 1000);
+    // Some WebView2 windows remain visible to the DOM after native hide.
+    let timer: number | undefined;
+    const resume = () => {
+      if (timer === undefined) timer = window.setInterval(poll, 1000);
+      poll();
+    };
+    const suspend = () => {
+      clearInterval(timer);
+      timer = undefined;
+    };
+    const visibility = () => (document.hidden ? suspend() : resume());
+    visibility();
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("panel-hide", suspend);
     const exit = () =>
       send().then((s) => {
         if (s?.active && s.prefs.confirm_exit === false)
@@ -376,10 +408,13 @@ function App() {
       error((event as CustomEvent<string>).detail);
     window.addEventListener("engine-error", onError);
     window.addEventListener("quit-request", exit);
-    window.addEventListener("focus", poll);
-    window.addEventListener("refresh", poll);
+    const refresh = () => {
+      if (timer !== undefined) poll();
+    };
+    window.addEventListener("focus", resume);
+    window.addEventListener("refresh", refresh);
     const open = () => {
-      poll();
+      resume();
       if (
         !isMac &&
         !document.querySelector('[data-still="true"]') &&
@@ -399,10 +434,12 @@ function App() {
     };
     window.addEventListener("panel-open", open);
     return () => {
-      clearInterval(timer);
+      suspend();
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("panel-hide", suspend);
       window.removeEventListener("panel-open", open);
-      window.removeEventListener("focus", poll);
-      window.removeEventListener("refresh", poll);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("refresh", refresh);
       window.removeEventListener("engine-error", onError);
       window.removeEventListener("quit-request", exit);
     };
@@ -689,7 +726,13 @@ function App() {
       watched.length === 1 ? " active process" : " active processes",
     );
   const alert = err && (
-    <button className={css.error} onClick={() => error("")}>
+    <button
+      className={css.error}
+      onClick={() => {
+        error("");
+        setStatusError("");
+      }}
+    >
       {errorMessage(err, tr)} ×
     </button>
   );

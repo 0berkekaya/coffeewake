@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 use sysinfo::{Pid, ProcessesToUpdate, System};
-pub use transport::{request, serve};
+pub use transport::{request, serve, serve_desktop};
 type Result<T> = std::result::Result<T, String>;
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default)]
@@ -658,7 +658,8 @@ impl Engine {
                 }
                 let path = root()?;
                 let mut file = tempfile::NamedTempFile::new_in(&path).map_err(err)?;
-                serde_json::to_writer_pretty(&mut file, &prefs).map_err(err)?;
+                let bytes = serde_json::to_vec_pretty(&prefs).map_err(err)?;
+                std::io::Write::write_all(&mut file, &bytes).map_err(err)?;
                 file.persist(path.join("settings.json")).map_err(err)?;
                 let changed = prefs.apps != self.prefs.apps
                     || prefs.paused != self.prefs.paused

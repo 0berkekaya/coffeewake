@@ -68,19 +68,52 @@ fn launch() -> Result<()> {
     thread::spawn(move || child.wait());
     Ok(())
 }
+fn connect(name: Name<'_>) -> Result<Option<Stream>> {
+    #[cfg(windows)]
+    {
+        use interprocess::{local_socket::ConnectOptions, ConnectWaitMode};
+        let result = ConnectOptions::new()
+            .name(name)
+            .wait_mode(ConnectWaitMode::Timeout(Duration::from_millis(500)))
+            .connect_sync();
+        match result {
+            Ok(stream) => Ok(Some(stream)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
+                ) =>
+            {
+                Err("Coffeewake engine busy".into())
+            }
+            Err(e) => Err(err(e)),
+        }
+    }
+    #[cfg(unix)]
+    {
+        Ok(Stream::connect(name).ok())
+    }
+}
+
 pub fn request(action: Action) -> Result<State> {
-    let message = serde_json::to_string(&action).map_err(err)?;
+    let mut message = serde_json::to_string(&action).map_err(err)?;
     if message.len() >= MAX_REQUEST {
         return Err("Coffeewake request too large".into());
     }
     let name = address()?;
-    for i in 0..80 {
-        if let Ok(mut c) = Stream::connect(name.borrow()) {
+    message.push('\n');
+    let started = Instant::now();
+    let startup_limit = Duration::from_millis(if cfg!(windows) { 8000 } else { 3200 });
+    let mut first = true;
+    loop {
+        if let Some(mut c) = connect(name.borrow())? {
             let _ = c.set_recv_timeout(Some(Duration::from_secs(4)));
-            writeln!(c, "{message}").map_err(err)?;
+            c.write_all(message.as_bytes()).map_err(err)?;
             return serde_json::from_str(&line(&c, MAX_RESPONSE)?).map_err(err)?;
         }
-        if i == 0 {
+        if first {
+            first = false;
             if matches!(action, Action::Status) {
                 return Ok(State {
                     limit_remaining: None,
@@ -103,13 +136,30 @@ pub fn request(action: Action) -> Result<State> {
                 });
             }
             load()?;
-            launch()?
+            launch().map_err(|e| format!("Cannot start Coffeewake engine: {e}"))?;
         }
-        thread::sleep(Duration::from_millis(40))
+        if started.elapsed() >= startup_limit {
+            return Err("Cannot reach Coffeewake engine".into());
+        }
+        thread::sleep(Duration::from_millis(
+            if started.elapsed().as_millis() < 100 {
+                10
+            } else {
+                40
+            },
+        ));
     }
-    Err("Cannot reach Coffeewake engine".into())
 }
 pub fn serve() -> Result<()> {
+    serve_with_idle_timeout(Duration::from_secs(4))
+}
+
+pub fn serve_desktop() -> Result<()> {
+    // Amortize Windows process startup across a sequence of settings edits.
+    serve_with_idle_timeout(Duration::from_secs(if cfg!(windows) { 30 } else { 4 }))
+}
+
+fn serve_with_idle_timeout(idle_timeout: Duration) -> Result<()> {
     let guard = std::fs::File::create(root()?.join("engine.lock")).map_err(err)?;
     fs2::FileExt::try_lock_exclusive(&guard).map_err(err)?;
     let mut engine = Engine {
@@ -151,9 +201,11 @@ pub fn serve() -> Result<()> {
                 Err(e) => Err(e),
             };
             active = engine.active();
-            let _ = writeln!(c, "{}", serde_json::to_string(&response).map_err(err)?);
+            let mut frame = serde_json::to_vec(&response).map_err(err)?;
+            frame.push(b'\n');
+            let _ = c.write_all(&frame);
         }
-        if !active && last.elapsed() > Duration::from_secs(4) {
+        if !active && last.elapsed() > idle_timeout {
             return Ok(());
         }
     }

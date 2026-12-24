@@ -164,7 +164,7 @@ fn dismiss(w: tauri::WebviewWindow) {
     }
 }
 #[cfg(windows)]
-struct AcrylicWindows(Vec<String>);
+struct BackdropWindows(Vec<String>);
 
 // Bit flags: 1 = reduced transparency, 2 = reduced motion, 4 = no backdrop.
 #[tauri::command]
@@ -189,7 +189,7 @@ fn accessibility(window: tauri::WebviewWindow, theme: String) -> i32 {
         use windows::UI::ViewManagement::UISettings;
         let _ = theme;
         if !window
-            .state::<AcrylicWindows>()
+            .state::<BackdropWindows>()
             .0
             .iter()
             .any(|name| name == window.label())
@@ -496,7 +496,7 @@ fn tray_action(app: &AppHandle, action: Action, reveal: bool) {
 }
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("--engine") {
-        if let Err(e) = coffeewake_core::serve() {
+        if let Err(e) = coffeewake_core::serve_desktop() {
             eprintln!("{e}")
         }
         return;
@@ -541,12 +541,18 @@ fn main() {
             {
                 let mut supported = Vec::new();
                 for (label, window) in app.webview_windows() {
-                    match window_vibrancy::apply_acrylic(&window, None) {
+                    let effect = if label == "settings" {
+                        window_vibrancy::apply_mica(&window, None)
+                            .or_else(|_| window_vibrancy::apply_acrylic(&window, None))
+                    } else {
+                        window_vibrancy::apply_acrylic(&window, None)
+                    };
+                    match effect {
                         Ok(()) => supported.push(label),
-                        Err(e) => eprintln!("Acrylic unavailable for {label}: {e}"),
+                        Err(e) => eprintln!("Backdrop unavailable for {label}: {e}"),
                     }
                 }
-                app.manage(AcrylicWindows(supported));
+                app.manage(BackdropWindows(supported));
             }
             let initial = request(Action::Status).unwrap_or_default();
             let menu = build_menu(app.handle(), &initial)?;

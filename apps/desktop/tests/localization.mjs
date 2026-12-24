@@ -13,6 +13,8 @@ test("Known failures have specific Turkish and English messages", () => {
     "Windows refused the sleep request",
     "Connect power or disable plugged-in-only mode",
     "Cannot watch the Coffeewake engine",
+    "Coffeewake engine busy",
+    "Cannot start Coffeewake engine: access denied",
     "Cannot reach Coffeewake engine",
     "CLI changed during update",
     "Not a regular shell profile",
