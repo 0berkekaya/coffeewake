@@ -1,0 +1,51 @@
+name: Desktop and CLI checks
+on:
+  workflow_call:
+    inputs:
+      platform:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test ${{ inputs.platform }}
+    runs-on: ${{ inputs.platform == 'macOS' && 'macos-latest' || 'windows-latest' }}
+    timeout-minutes: 40
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: rustup default stable
+      - run: cargo fmt --all -- --check
+      - name: Build UI and test localization and transparency
+        working-directory: apps/desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile
+          pnpm build
+          node --experimental-strip-types tests/localization.mjs
+          node --experimental-strip-types tests/transparency.mjs
+      - name: Stage CLI binaries and verify bundled licenses
+        working-directory: apps/desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          node build-cli.mjs
+          node tests/notices.mjs "$(rustc -vV | awk '/^host:/ {print $2}' | tr -d '\r')"
+      - run: cargo build --workspace --locked
+      - run: cargo test --workspace --locked
+        timeout-minutes: 5
+      - run: cargo clippy --workspace --locked --all-targets -- -D warnings

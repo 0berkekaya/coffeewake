@@ -14,6 +14,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/0berkekaya/coffeewake/actions/workflows/macos.yml"><img src="https://github.com/0berkekaya/coffeewake/actions/workflows/macos.yml/badge.svg?branch=main&amp;event=push" alt="macOS CI"></a>
+  <a href="https://github.com/0berkekaya/coffeewake/actions/workflows/windows.yml"><img src="https://github.com/0berkekaya/coffeewake/actions/workflows/windows.yml/badge.svg?branch=main&amp;event=push" alt="Windows CI"></a>
+</p>
+
+<p align="center">
   <a href="README.md">English</a> · <a href="README.tr.md">Türkçe</a> · <a href="docs/cli.md">CLI guide</a> · <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 

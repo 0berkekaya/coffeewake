@@ -51,7 +51,31 @@ fn duration(text: &str) -> Result<u64, String> {
     }
     Ok(total)
 }
+// Windows can pass the original inherited pipes to the detached engine
+// even when its own standard streams point at NUL. A caller capturing
+// cw --json would then wait for the entire session before seeing EOF.
+#[cfg(windows)]
+fn isolate_cli_streams() {
+    use std::os::windows::io::{AsRawHandle, RawHandle};
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn SetHandleInformation(handle: RawHandle, mask: u32, flags: u32) -> i32;
+    }
+    const HANDLE_FLAG_INHERIT: u32 = 1;
+    for handle in [
+        std::io::stdin().as_raw_handle(),
+        std::io::stdout().as_raw_handle(),
+        std::io::stderr().as_raw_handle(),
+    ] {
+        // SAFETY: only clear the inheritance bit on this process's borrowed
+        // handles. Missing streams are allowed and the OS rejects invalid handles.
+        unsafe { SetHandleInformation(handle, HANDLE_FLAG_INHERIT, 0) };
+    }
+}
+
 pub fn run() {
+    #[cfg(windows)]
+    isolate_cli_streams();
     if let Err(e) = execute() {
         eprintln!("Coffeewake: {e}");
         process::exit(1)
