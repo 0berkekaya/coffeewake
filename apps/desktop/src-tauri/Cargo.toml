@@ -1,0 +1,31 @@
+[package]
+name = "coffeewake-desktop"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[build-dependencies]
+cc = "1"
+tauri-build = { version="2", features= [] }
+[dependencies]
+tauri = {version="2",features= ["tray-icon", "image-png", "macos-private-api"] }
+coffeewake-core = {path="../../../crates/core"}
+serde_json = "1"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+sha2 = "0.11"
+semver = "1"
+reqwest = {version="0.13",default-features=false,features= ["blocking", "native-tls"] }
+sys-locale = "0.3"
+font-kit = "0.14"
+dirs = "6"
+tempfile = "3"
+open = "5"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+window-vibrancy = "0.8"
+windows = { version = "0.61", features = ["UI_ViewManagement"] }
+windows-sys = { version="0.61", features= ["Win32_UI_WindowsAndMessaging", "Win32_Foundation"] }

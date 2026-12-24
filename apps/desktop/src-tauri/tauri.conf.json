@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Coffeewake",
+  "identifier": "app.coffeewake.desktop",
+  "version": "0.1.0",
+  "build": {
+    "frontendDist": "../dist",
+    "beforeBuildCommand": "pnpm build && node build-cli.mjs"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Coffeewake",
+        "width": 355,
+        "height": 305,
+        "resizable": false,
+        "center": true,
+        "decorations": false,
+        "visible": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "transparent": true,
+        "shadow": true
+      },
+      {
+        "label": "settings",
+        "title": "Coffeewake",
+        "width": 900,
+        "height": 570,
+        "minWidth": 730,
+        "minHeight": 520,
+        "visible": false,
+        "center": true,
+        "url": "index.html#settings",
+        "transparent": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' asset: data:"
+    },
+    "macOSPrivateApi": true
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

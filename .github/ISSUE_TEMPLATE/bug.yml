@@ -1,0 +1,31 @@
+name: Bug report / Hata bildirimi
+description: Report unexpected behavior on macOS or Windows. / macOS veya Windows hatası bildir.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "Remove sensitive details. Report security issues privately. / Hassas bilgileri kaldır. Güvenlik sorunlarını özel olarak bildir."
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [macOS, Windows, Both / İkisi]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OS and Coffeewake versions or commit / İşletim sistemi ve Coffeewake sürümü veya commit
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Tekrar adımları
+      description: Include power source, timer settings and active tracking rules if relevant. / Gerekiyorsa güç kaynağı, süre ve takip ayarlarını da belirt.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior / Beklenen ve gözlenen davranış
+    validations:
+      required: true

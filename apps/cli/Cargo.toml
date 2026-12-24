@@ -1,0 +1,20 @@
+[package]
+name = "coffeewake"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+coffeewake-core = { path="../../crates/core" }
+serde_json = "1"
+dunce = "1"
+ctrlc = { version="3", features=["termination"] }
+[target.'cfg(target_os = "macos")'.dependencies]
+plist = "1"
+
+[[bin]]
+name = "cw"
+path = "src/cw.rs"
+
+[dev-dependencies]
+tempfile = "3"

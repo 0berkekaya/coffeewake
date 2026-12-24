@@ -1,0 +1,9 @@
+[workspace]
+members = ["apps/cli","crates/core","apps/desktop/src-tauri"]
+default-members = ["apps/cli","crates/core"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT"

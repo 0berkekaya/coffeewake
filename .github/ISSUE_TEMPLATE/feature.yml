@@ -1,0 +1,16 @@
+name: Feature request / Özellik önerisi
+description: Suggest an improvement to the desktop app or CLI. / Masaüstü veya CLI için iyileştirme öner.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What are you trying to do? / Ne yapmak istiyorsun?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: How should Coffeewake behave? / Coffeewake nasıl davranmalı?
+    validations:
+      required: true

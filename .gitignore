@@ -1,0 +1,15 @@
+.DS_Store
+Thumbs.db
+node_modules/
+target/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+*.p12
+*.pfx
+*.key
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/cli-dist/
