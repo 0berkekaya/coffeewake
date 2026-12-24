@@ -13,6 +13,8 @@ test("Known failures have specific Turkish and English messages", () => {
     "Windows refused the sleep request",
     "Connect power or disable plugged-in-only mode",
     "Cannot watch the Coffeewake engine",
+    "Coffeewake engine busy",
+    "Cannot start Coffeewake engine: access denied",
     "Cannot reach Coffeewake engine",
     "CLI changed during update",
     "Not a regular shell profile",
@@ -45,5 +47,22 @@ test("Unrecognized errors and local paths stay out of alerts", () => {
       assert.equal(typeof errorMessage(raw, tr), "string");
       assert.doesNotMatch(errorMessage(raw, tr), /Users|example/);
     }
+  }
+});
+
+import { diagnosticCode } from "../src/errors.ts";
+test("diagnostics use numeric categories and keep paths out of alerts", () => {
+  for (const [raw, id] of [
+    ["Cannot reach Coffeewake engine", 1002],
+    ["Coffeewake engine busy", 1004],
+    ["Cannot start Coffeewake engine: /private", 1001],
+    ["Cannot save settings: /private", 3001],
+    ["conflict", 5001],
+    ["notification", 4001],
+    ["/private", 9001],
+  ]) {
+    assert.equal(diagnosticCode(raw), id);
+    for (const tr of [true, false])
+      assert(!errorMessage(raw, tr).includes("/private"));
   }
 });

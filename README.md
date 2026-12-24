@@ -41,9 +41,15 @@ In **Settings → Auto mode**, track a running app once or save it for every lau
   <img src="assets/screenshots/auto-en-light.png" width="100%" alt="Auto mode with HandBrake running and Blender saved for future launches">
 </picture>
 
+## Troubleshooting
+
+In **Settings → Diagnostics**, select **Test engine** to check the connection without starting a timer. For a slowdown, record 30, 60 or 120 seconds, reproduce the problem and return to Diagnostics. CPU and memory cover the desktop and engine processes, excluding separate webview processes. The recording stays in memory until another recording or exit.
+
+The local log stores only timestamps and error or warning codes for up to seven days and 5 MB. You can clear it or export a text report to Downloads. **Report a bug** previews the report and up to five recent events. Opening the draft shares the preview and your optional description with GitHub. Submit only after checking for personal information. [Report security issues privately](SECURITY.md).
+
 ## Getting started
 
-**0.1.0 preview.** Tested on Apple Silicon. The Windows x64 desktop and CLI have been cross-compiled. Runtime testing on Windows is pending.
+**0.1.0 preview.** Tested on Apple Silicon. The Windows x64 desktop and CLI have been cross-compiled. Automated tests run on both platforms. The Windows installer and UI still need hands-on testing.
 
 [Preview notes](docs/RELEASE-0.1.0.md) · [CLI guide](docs/cli.md) · [Packaging](docs/packaging.md) · [Third-party notices](licenses/README.md)
 
@@ -93,7 +99,7 @@ A custom time starts after a short pause or Enter. Hiding the panel cancels unco
 
 Battery protection is enabled by default at 20% (adjustable from 5% to 90%). On battery power, the desktop panel gives you 60 seconds to stop or add 10 minutes. Without a reply, the engine releases its own requests, including PID watches. This only works when a battery reading is available. The CLI alone does not show a popup.
 
-On macOS, clicking the menu bar bean moves the panel to the selected display. macOS 26+ with the corresponding SDK uses NSGlassEffectView. Earlier versions use NSVisualEffectView. Reduce Motion suppresses animations. Windows uses Acrylic where supported.
+On macOS, clicking the menu bar bean moves the panel to the selected display. macOS 26+ with the corresponding SDK uses NSGlassEffectView. Earlier versions use NSVisualEffectView. Reduce Motion suppresses animations. On Windows 11, Settings prefers Mica. The tray panel uses Acrylic where supported.
 
 **Settings → General → Transparency** starts at 50% in manual mode. Turn on **Follow system** to hide the manual slider and use 50% when system effects are enabled or an opaque background when they are disabled. Turning it off restores your manual level. If the native backdrop is unavailable, the app stays opaque.
 

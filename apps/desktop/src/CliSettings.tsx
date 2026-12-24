@@ -1,3 +1,4 @@
+import { logCode } from "./Diagnostics";
 import { errorMessage } from "./errors";
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -17,7 +18,7 @@ type Report = {
   target: string | null;
   commands: { name: string; path: string; state: CommandStatus }[];
 };
-export function CliSettings({ tr }: { tr: boolean }) {
+export function CliSettings({ tr, issue }: { tr: boolean; issue: () => void }) {
   const t = (a: string, b: string) => (tr ? a : b);
   const [report, setReport] = useState<Report>();
   const [busy, setBusy] = useState(false);
@@ -28,6 +29,7 @@ export function CliSettings({ tr }: { tr: boolean }) {
     try {
       setReport(await invoke<Report>("cli_setup", { operation }));
     } catch (e) {
+      logCode(7001);
       setError(String(e));
     } finally {
       setBusy(false);
@@ -64,7 +66,12 @@ export function CliSettings({ tr }: { tr: boolean }) {
           {t("Yeniden kontrol et", "Check again")}
         </button>
       </h2>
-      {error && <p role="alert">{errorMessage(error, tr)}</p>}
+      {error && (
+        <p role="alert">
+          CW-7001 · {errorMessage(error, tr)}{" "}
+          <button onClick={issue}>{t("Hata bildir", "Report bug")}</button>
+        </p>
+      )}
       {!report && busy && <p>{t("Kontrol ediliyor…", "Checking…")}</p>}
       {report && (
         <>

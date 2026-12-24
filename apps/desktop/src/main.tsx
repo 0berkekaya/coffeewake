@@ -1,5 +1,6 @@
 import { transparencyLevel } from "./transparency";
-import { errorMessage } from "./errors";
+import { Diagnostics, logCode } from "./Diagnostics";
+import { diagnosticCode, errorMessage } from "./errors";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
@@ -144,13 +145,28 @@ function App() {
   const [fontPreview, previewFont] = useState<string | null>(null);
   useEffect(() => {
     if (!isSettings) return;
-    const read = () =>
+    let loadedAt = -Infinity;
+    let loading = false;
+    const read = () => {
+      if (loading || performance.now() - loadedAt < 60_000) return;
+      loading = true;
       void invoke<string[]>("installed_fonts")
-        .then((names) => setFonts(Array.isArray(names) ? names : []))
-        .catch(() => setFonts([]));
-    read();
+        .then((names) => {
+          loadedAt = performance.now();
+          setFonts(Array.isArray(names) ? names : []);
+        })
+        .catch(() => setFonts([]))
+        .finally(() => {
+          loading = false;
+        });
+    };
+    if (!document.hidden) read();
+    window.addEventListener("focus", read);
     window.addEventListener("panel-open", read);
-    return () => window.removeEventListener("panel-open", read);
+    return () => {
+      window.removeEventListener("focus", read);
+      window.removeEventListener("panel-open", read);
+    };
   }, []);
   const [applications, list] = useState<[string, number][]>([]);
   const [dontAsk, skip] = useState(false);
@@ -163,11 +179,23 @@ function App() {
   const [themePreview, previewTheme] = useState("");
 
   const [state, set] = useState<Status>(),
-    [err, error] = useState(""),
+    [actionError, error] = useState(""),
+    [statusError, setStatusError] = useState(""),
     [page, go] = useState(0),
+    [report, setReport] = useState(false),
     [minutes, edit] = useState(""),
     [pid, setPid] = useState(""),
     [closing, confirmExit] = useState(false);
+  const err = actionError || statusError;
+  const issue = () => {
+    if (isSettings) {
+      setReport(true);
+      go(7);
+    } else void invoke("settings", { tab: 7 });
+  };
+  useEffect(() => {
+    if (err) logCode(diagnosticCode(err));
+  }, [err]);
   const [preview, setPreview] = useState<number | null>(null);
   const [threshold, setThreshold] = useState<number | null>(null);
   const [systemTr, setSystemTr] = useState(navigator.language.startsWith("tr"));
@@ -326,12 +354,15 @@ function App() {
             snapshot.current = sig;
             set({ ...result, sampled: performance.now() });
           }
+          setStatusError("");
           if (action !== "status") error("");
         }
         return result;
       })
       .catch((e) => {
-        if (id === sequence.current) error(String(e));
+        if (id !== sequence.current) return;
+        if (action === "status") setStatusError(String(e));
+        else error(String(e));
       })
       .finally(() => {
         if (action !== "status") pending.current--;
@@ -346,8 +377,20 @@ function App() {
         });
       }
     };
-    void send();
-    let timer = setInterval(poll, 1000);
+    // Some WebView2 windows remain visible to the DOM after native hide.
+    let timer: number | undefined;
+    const resume = () => {
+      if (timer === undefined) timer = window.setInterval(poll, 1000);
+      poll();
+    };
+    const suspend = () => {
+      clearInterval(timer);
+      timer = undefined;
+    };
+    const visibility = () => (document.hidden ? suspend() : resume());
+    visibility();
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("panel-hide", suspend);
     const exit = () =>
       send().then((s) => {
         if (s?.active && s.prefs.confirm_exit === false)
@@ -372,14 +415,21 @@ function App() {
       void loadApps();
     });
     window.addEventListener("general", () => go(0));
+    window.addEventListener("diagnose", issue);
     const onError = (event: Event) =>
       error((event as CustomEvent<string>).detail);
     window.addEventListener("engine-error", onError);
     window.addEventListener("quit-request", exit);
-    window.addEventListener("focus", poll);
-    window.addEventListener("refresh", poll);
+    const refresh = () => {
+      if (timer !== undefined) poll();
+    };
+    window.addEventListener("focus", resume);
+    window.addEventListener("refresh", refresh);
     const open = () => {
-      poll();
+      resume();
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => void invoke("painted").catch(() => {})),
+      );
       if (
         !isMac &&
         !document.querySelector('[data-still="true"]') &&
@@ -399,11 +449,14 @@ function App() {
     };
     window.addEventListener("panel-open", open);
     return () => {
-      clearInterval(timer);
+      suspend();
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("panel-hide", suspend);
       window.removeEventListener("panel-open", open);
-      window.removeEventListener("focus", poll);
-      window.removeEventListener("refresh", poll);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("refresh", refresh);
       window.removeEventListener("engine-error", onError);
+      window.removeEventListener("diagnose", issue);
       window.removeEventListener("quit-request", exit);
     };
   }, []);
@@ -412,6 +465,17 @@ function App() {
   useEffect(() => {
     document.documentElement.lang = tr ? "tr" : "en";
   }, [tr]);
+  if (!state && page === 7)
+    return (
+      <div className={css.app} data-panel="false">
+        <div className={css.settings} style={{ gridTemplateColumns: "1fr" }}>
+          <section>
+            <button onClick={() => go(0)}>{tr ? "Geri" : "Back"}</button>
+            <Diagnostics active={false} failed tr={tr} report={report} />
+          </section>
+        </div>
+      </div>
+    );
   if (!state)
     return (
       <div className={css.wait}>
@@ -438,9 +502,15 @@ function App() {
           "Coffeewake…"
         )}
         {err && (
-          <button onClick={() => void invoke("quit")}>
-            {systemTr ? "Çıkış" : "Quit"}
-          </button>
+          <>
+            <button onClick={issue}>
+              CW-{diagnosticCode(err)} ·{" "}
+              {systemTr ? "Hata bildir" : "Report bug"}
+            </button>
+            <button onClick={() => void invoke("quit")}>
+              {systemTr ? "Çıkış" : "Quit"}
+            </button>
+          </>
         )}
       </div>
     );
@@ -482,6 +552,7 @@ function App() {
     noticeFeedback("");
     try {
       const result = await invoke<string>("test_notice", { tr, sound });
+      if (result === "denied") error("notification");
       if (isMac) setPermission(result);
       noticeFeedback(
         result === "denied"
@@ -509,6 +580,7 @@ function App() {
                   : t("İstek gönderildi.", "Request sent."),
       );
     } catch {
+      error("notification");
       noticeFeedback(
         t(
           "Gönderim doğrulanamadı. Tekrar dene.",
@@ -625,6 +697,7 @@ function App() {
     t("Hakkında", "About"),
     t("Kısayollar", "Shortcuts"),
     "CLI",
+    t("Tanılama", "Diagnostics"),
   ];
   const icons = [
     SlidersHorizontal,
@@ -634,6 +707,7 @@ function App() {
     Info,
     Keyboard,
     Terminal,
+    Activity,
   ];
   const row = (label: React.ReactNode, control: React.ReactNode) => (
     <div className={css.row}>
@@ -688,10 +762,22 @@ function App() {
       " aktif işlem",
       watched.length === 1 ? " active process" : " active processes",
     );
-  const alert = err && (
-    <button className={css.error} onClick={() => error("")}>
-      {errorMessage(err, tr)} ×
-    </button>
+  const alert = err && page !== 7 && (
+    <div role="alert" className={css.error + " " + css.problem}>
+      <span>
+        <b>CW-{diagnosticCode(err)}</b> · {errorMessage(err, tr)}
+      </span>
+      <button onClick={issue}>{t("Hata bildir", "Report bug")}</button>
+      <button
+        aria-label={t("Kapat", "Close")}
+        onClick={() => {
+          error("");
+          setStatusError("");
+        }}
+      >
+        <X />
+      </button>
+    </div>
   );
   const bind = async (index: number, value: string) => {
     record(-1);
@@ -732,11 +818,18 @@ function App() {
         <div className={css.settings}>
           <nav aria-label={t("Ayar bölümleri", "Settings sections")}>
             {brand}
-            {[0, 1, 2, 3, 5, 6, 4].map((i) => {
+            {[0, 1, 2, 3, 5, 6, 7, 4].map((i) => {
               const a = pages[i];
               const Icon = icons[i];
               return (
-                <button key={i} aria-pressed={page === i} onClick={() => go(i)}>
+                <button
+                  key={i}
+                  aria-pressed={page === i}
+                  onClick={() => {
+                    setReport(false);
+                    go(i);
+                  }}
+                >
                   <span className={css.tile}>
                     <Icon />
                   </span>
@@ -1521,7 +1614,15 @@ function App() {
                 )}
               </>
             )}
-            {page === 6 && <CliSettings tr={tr} />}
+            {page === 7 && (
+              <Diagnostics
+                tr={tr}
+                active={active}
+                failed={!!statusError}
+                report={report}
+              />
+            )}
+            {page === 6 && <CliSettings tr={tr} issue={issue} />}
             {page === 4 && (
               <>
                 <div className={css.identity}>
@@ -1537,7 +1638,7 @@ function App() {
                     "Coffeewake keeps your computer awake for a set time or while your selected apps are running. You can also keep the display on during that time.",
                   )}
                 </p>
-                <ReleaseSettings tr={tr} />
+                <ReleaseSettings tr={tr} issue={issue} />
                 <h2>{t("Gizlilik ve lisanslar", "Privacy & licenses")}</h2>
                 <article>
                   {row(

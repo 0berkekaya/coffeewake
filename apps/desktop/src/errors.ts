@@ -56,6 +56,14 @@ const messages: Record<string, [string, string]> = {
     "Ayarlar klasörü bulunamadı.",
     "Settings folder not found.",
   ],
+  "Coffeewake engine busy": [
+    "Motor meşgul. Biraz bekleyip tekrar dene.",
+    "The engine is busy. Wait a moment and try again.",
+  ],
+  "Cannot start Coffeewake engine": [
+    "Coffeewake motoru başlatılamadı.",
+    "The Coffeewake engine could not start.",
+  ],
   "Cannot reach Coffeewake engine": [
     "Coffeewake motoruna ulaşılamadı. Yeniden dene.",
     "Cannot reach the Coffeewake engine. Try again.",
@@ -134,6 +142,10 @@ export function errorMessage(raw: string, tr: boolean) {
       ? `PID ${pid} bulunamadı. İşlem kapanmış olabilir.`
       : `PID ${pid} not found. The process may have exited.`;
   let key = raw;
+  if (raw.startsWith("Cannot save settings:"))
+    return tr ? "Ayarlar kaydedilemedi." : "Settings could not be saved.";
+  if (raw.startsWith("Cannot start Coffeewake engine:"))
+    return messages["Cannot start Coffeewake engine"][index];
   if (/^IOKit error|^Windows refused/.test(raw)) key = "power";
   if (/permission denied|access is denied|operation not permitted/i.test(raw))
     key = "permission";
@@ -149,4 +161,16 @@ export function errorMessage(raw: string, tr: boolean) {
   return (Object.hasOwn(messages, key) ? messages[key] : messages.failed)[
     index
   ];
+}
+
+export function diagnosticCode(raw: string) {
+  if (raw.startsWith("Cannot start Coffeewake engine")) return 1001;
+  if (/Cannot reach Coffeewake engine|timed out/i.test(raw)) return 1002;
+  if (raw.includes("engine busy")) return 1004;
+  if (/Incomplete Coffeewake|pipe|connection/i.test(raw)) return 1003;
+  if (/^IOKit|^Windows refused/.test(raw)) return 2001;
+  if (/settings|preferences|config directory|startup/i.test(raw)) return 3001;
+  if (raw === "notification") return 4001;
+  if (/conflict|shortcut|modifier/i.test(raw)) return 5001;
+  return 9001;
 }
