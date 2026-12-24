@@ -47,4 +47,5 @@ jobs:
           node tests/notices.mjs "$(rustc -vV | awk '/^host:/ {print $2}' | tr -d '\r')"
       - run: cargo build --workspace --locked
       - run: cargo test --workspace --locked
+        timeout-minutes: 5
       - run: cargo clippy --workspace --locked --all-targets -- -D warnings

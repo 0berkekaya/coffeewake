@@ -258,3 +258,23 @@ fn one_time_delay_survives_unrelated_preference_changes() {
     assert_eq!(changed["active"], true);
     assert_eq!(call(h, &["stop", "--all"])["active"], false);
 }
+
+#[cfg(windows)]
+#[test]
+fn run_forwards_redirected_streams_and_exit_code() {
+    let dir = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
+    let result = cli(dir.path())
+        .args([
+            "run",
+            "--foreground",
+            "--",
+            "cmd.exe",
+            "/D",
+            "/C",
+            "echo captured & exit /b 7",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(7));
+    assert_eq!(String::from_utf8_lossy(&result.stdout).trim(), "captured");
+}
